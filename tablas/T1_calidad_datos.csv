@@ -1,0 +1,7 @@
+Rol,Variable,dtype pandas,Vacíos (n),Vacíos (%),Valores distintos,Códigos especiales encontrados
+X,MAT,float64,0,0.0,120076,ninguno
+W,GRADO_COD,float64,0,0.0,8,96 «system missing» (n=253)
+G,GENERO_COD,float64,0,0.0,2,ninguno
+O,LOC_COD,float64,7073,5.886220269303108,9,"96 «system missing» (n=177), 97 «not administered/not applicable» (n=5003), 99 «no response» (n=2022)"
+B,"NIVEL2_MAT (MAT ≥ 420,07)",boolean,0,0.0,2,no aplica (se construye desde X con el umbral del Nivel 2)
+U,CNTSCHID,object,0,0.0,4160,no aplica (identificador)

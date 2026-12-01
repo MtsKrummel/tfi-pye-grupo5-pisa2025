@@ -1,0 +1,11 @@
+# Archivos grandes o regenerables que no van al repositorio
+cache_tfi/
+*.sav
+*.parquet
+*.zip
+__pycache__/
+.ipynb_checkpoints/
+# Archivos auxiliares de LaTeX
+informe/*.aux
+informe/*.log
+informe/*.out

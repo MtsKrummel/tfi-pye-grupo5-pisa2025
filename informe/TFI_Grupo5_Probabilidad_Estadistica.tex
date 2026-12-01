@@ -1,0 +1,361 @@
+% Informe del TFI — Probabilidad y Estadística (Grupo 5, PISA 2025)
+% Compilar con XeLaTeX o Tectonic desde esta carpeta:  tectonic TFI_Grupo5_Probabilidad_Estadistica.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[spanish,es-noquoting,es-tabla,es-nodecimaldot]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage[font=small,labelfont=bf,labelsep=colon]{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\graphicspath{{../figuras/}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\textfloatsep}{10pt}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setlength{\floatsep}{8pt}
+\setlength{\intextsep}{8pt}
+
+\newcommand{\fuente}{Fuente: Elaboración propia en base a OCDE, PISA 2025 (microdatos de estudiantes y escuelas).}
+\newcommand{\B}{B}
+\newcommand{\Bc}{B^{c}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Portada
+\begin{center}
+{\large\bfseries Universidad Tecnológica Nacional – Facultad Regional Resistencia}\\[1pt]
+{\small Tecnicatura Universitaria en Programación (TUP) · Probabilidad y Estadística}\\[6pt]
+{\LARGE Desempeño en Matemáticas en PISA 2025 en América Latina:}\\[2pt]
+{\Large\bfseries Un análisis exploratorio y probabilístico por género, localidad y escuela}
+\end{center}
+\vspace{2pt}
+{\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\textbf{Equipo – Grupo 5:} & Matías Krummel (Leg. 31237) · Ignacio Arturo Grossetti (Leg. 30363) · Elías López (Leg. 31297) · Matías Insaurralde (Leg. 31902)\\
+\textbf{Fuente de datos:} & OCDE, Programa para la Evaluación Internacional de Alumnos (PISA 2025)\\
+\textbf{Semilla fija:} & 31237 \hfill \textbf{Fecha:} Noviembre de 2026\\
+\textbf{Notebook (Colab):} & \url{https://colab.research.google.com/drive/1lkw1zRSYq3kxe0aOAyiTZ3bzb_TOdOqD}\\
+\end{tabularx}}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+% ---------------------------------------------------------------- 1
+\section{Introducción}
+El Programa para la Evaluación Internacional de Alumnos (PISA), coordinado por la Organización para la Cooperación y el Desarrollo Económicos (OCDE), evalúa en cada ciclo las competencias de estudiantes de 15 años en lectura, ciencias y matemáticas. En este trabajo se analiza el desempeño en \textbf{Matemáticas} en \textbf{América Latina} con los microdatos de PISA 2025 (OCDE, 2026), a partir de la siguiente pregunta: \emph{¿qué proporción de estudiantes de 15 años alcanza el nivel mínimo de competencia en Matemáticas (Nivel 2, $\geq 420{,}07$ puntos), cómo cambia esa probabilidad según el género, el tamaño de la localidad de la escuela y el grado cursado, y qué modelo describe la cantidad de estudiantes que lo alcanzan en cada escuela?}
+
+El Nivel 2 es el umbral básico de alfabetización matemática que usan la OCDE y el indicador ODS 4.1.1. La base depurada, de $N = 105\,651$ estudiantes en 3\,892 escuelas de 12 países, se trata como una \textbf{población finita conocida}. El análisis tiene cinco etapas: (1) limpieza y asignación de seis roles a las variables; (2) estadística descriptiva; (3) probabilidad elemental, condicional e independencia; (4) probabilidad total y teorema de Bayes; y (5) variables aleatorias discretas (Bernoulli, binomial, hipergeométrica y Poisson) verificadas por simulación con semilla fija 31237, siguiendo a Bayas et al. (2022) y la documentación de \texttt{pandas} y \texttt{scipy.stats}.
+
+% ---------------------------------------------------------------- 2
+\section{Parte 1: preparación de los datos y roles de las variables}
+Se unieron el cuestionario de estudiantes y el de escuelas de PISA 2025 (archivos SPSS \texttt{.sav}; el código verifica con la columna \texttt{CYC} que correspondan al ciclo 2025) mediante la clave de escuela \texttt{CNTSCHID}. Se leyeron con \texttt{pyreadstat}, la librería que usa internamente \texttt{pd.read\_spss}, porque permite conservar los códigos de no respuesta (\texttt{user\_missing=True}) para identificarlos antes de limpiar. El archivo de estudiantes tiene 755\,721 filas y 885 columnas; al quedarse con los 13 países de América Latina presentes en la base quedan 120\,162 estudiantes en 4\,160 escuelas. La unidad de análisis es el estudiante. Roles:
+\begin{itemize}[leftmargin=12pt]
+\item \textbf{X (cuantitativa continua), \texttt{MAT}:} puntaje en Matemáticas, promedio de los diez valores plausibles (\texttt{PV1MATH} a \texttt{PV10MATH}), en puntos de la escala PISA.
+\item \textbf{W (cuantitativa discreta), \texttt{GRADO}:} grado escolar que cursa (\texttt{ST001D01T}), de 7.º a 13.º.
+\item \textbf{G (nominal, 2 categorías), \texttt{GENERO}:} Mujer / Varón (\texttt{MALE}: 0 = mujer u otra respuesta, 1 = varón; se prefiere a \texttt{ST004D01T}, que viene con código de faltante en Argentina, Chile, Colombia y Uruguay).
+\item \textbf{O (ordinal), \texttt{LOCALIDAD}:} tamaño de la localidad de la escuela (\texttt{SC001Q01TA}, 6 categorías), resumida en \texttt{o\_3}: \emph{Rural o pueblo} ($<$15 mil hab.), \emph{Ciudad} (15 mil a 1 millón) y \emph{Gran ciudad} ($>$1 millón).
+\item \textbf{B (evento de interés), \texttt{NIVEL2\_MAT}:} vale 1 si $X \geq 420{,}07$ (alcanza al menos el Nivel 2). Se construye desde X con el umbral oficial.
+\item \textbf{U (unidad de agrupamiento), \texttt{CNTSCHID}:} escuela; se usa en la Parte 5 para contar éxitos por institución.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Calidad de datos de las variables de los seis roles en América Latina (antes de limpiar). \fuente}
+\small
+\begin{tabularx}{\textwidth}{@{}c l l r r r X@{}}
+\toprule
+Rol & Variable & Tipo (pandas) & Vacíos (n) & Vacíos (\%) & Distintos & Códigos especiales encontrados\\
+\midrule
+X & \texttt{MAT} & float64 & 0 & 0,00 & 120\,076 & Ninguno\\
+W & \texttt{GRADO\_COD} & float64 & 0 & 0,00 & 8 & 96 \emph{system missing} ($n=253$)\\
+G & \texttt{GENERO\_COD} & float64 & 0 & 0,00 & 2 & Ninguno\\
+O & \texttt{LOC\_COD} & float64 & 7\,073 & 5,89 & 9 & 96 ($n=177$), 97 ($n=5\,003$), 99 ($n=2\,022$)\\
+B & \texttt{NIVEL2\_MAT} & boolean & 0 & 0,00 & 2 & No aplica (se construye desde X)\\
+U & \texttt{CNTSCHID} & object & 0 & 0,00 & 4\,160 & No aplica (identificador)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Decisiones de limpieza.} Los códigos de no respuesta declarados en el diccionario SPSS (96, 97 y 99) se convirtieron en \texttt{NaN} y se verificó con código que no quedara ninguno. No hay filas duplicadas (ni exactas ni por país e identificador de estudiante). La función \texttt{preparar(df)} conserva solo los casos con los seis roles informados, para que el espacio muestral $\Omega$ sea el mismo en todo el trabajo: se eliminaron 253 estudiantes sin grado y 14\,258 sin tamaño de localidad (escuelas que no respondieron ese ítem). Las 268 escuelas de \textbf{El Salvador} (7\,073 estudiantes) no informan la localidad, por lo que ese país queda fuera. En total se depuraron 14\,511 registros (12,1\,\%) y la población final \texttt{df\_pob} tiene $N = 105\,651$ \textbf{estudiantes en 3\,892 escuelas de 12 países} (87,9\,\% de retención). O se guardó como \texttt{category} ordenada según la escala, B como booleana y W como entero. No se usan los pesos muestrales de PISA porque \texttt{df\_pob} se trata como población.
+
+% ---------------------------------------------------------------- 3
+\section{Parte 2: estadística descriptiva}
+Todos los valores son parámetros poblacionales (varianza y desvío con \texttt{ddof=0}); las funciones propias de media, varianza y mediana coinciden con \texttt{pandas}. La proporción de B en la población es $p = 26\,325/105\,651 = 0{,}2492$: \textbf{uno de cada cuatro estudiantes alcanza el Nivel 2}. El puntaje medio es 373,98 puntos, 46,09 puntos por debajo del umbral, y el tercer cuartil ($Q_3 = 419{,}86$) prácticamente coincide con él: \textbf{tres de cada cuatro estudiantes no alcanzan el nivel mínimo}. X tiene asimetría positiva (0,45), con media $>$ mediana $>$ moda y una cola derecha visible en el histograma (Figura~1). Con el criterio $Q_1 - 1{,}5\cdot\mathrm{RIC} = 174{,}51$ y $Q_3 + 1{,}5\cdot\mathrm{RIC} = 567{,}07$ hay \textbf{807 valores atípicos} (0,76\,\%): 4 inferiores y 803 superiores. Son puntajes posibles de la escala calculados por la OCDE, es decir, estudiantes reales con rendimiento extremo, y no se eliminan.
+
+\begin{table}[htbp]
+\centering
+\caption{Medidas resumen poblacionales de X (puntaje en Matemáticas, en puntos PISA) y W (grado escolar, en años). \fuente}
+\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Medida & X: Matemáticas (puntos) & W: grado escolar (años)\\
+\midrule
+Media & 373,98 & 9,82\\
+Mediana ($Q_2$) & 367,32 & 10,00\\
+Moda (para X, marca de la clase modal) & 348,79 & 10,00\\
+Primer / tercer cuartil ($Q_1$ / $Q_3$) & 321,72 / 419,86 & 10,00 / 10,00\\
+Percentil 10 / percentil 90 & 287,02 / 471,31 & 9,00 / 11,00\\
+Mínimo / máximo & 145,27 / 708,75 & 7,00 / 13,00\\
+Rango / rango intercuartílico (RIC) & 563,48 / 98,14 & 6,00 / 0,00\\
+Varianza (\texttt{ddof=0}) & 5\,111,77 & 0,62\\
+Desvío estándar (\texttt{ddof=0}) & 71,50 & 0,79\\
+Coeficiente de variación (\%) & 19,12 & 8,03\\
+Asimetría (\emph{skew}) & 0,45 & $-1{,}04$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El grado W se concentra en 10.º ($Q_1 = Q_2 = Q_3 = $ moda $= 10$, RIC $= 0$) y tiene asimetría negativa ($-1{,}04$) por la cola de estudiantes con rezago que a los 15 años cursan 7.º, 8.º o 9.º. Como X y W tienen unidades distintas, su dispersión se compara con el CV: X (19,1\,\%) es relativamente más dispersa que W (8,0\,\%).
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.53\textwidth}\centering
+\includegraphics[width=\linewidth]{F01_histograma_X.png}
+\caption{Histograma de X (puntos PISA) con 18 clases de Sturges, media, mediana y umbral del Nivel 2. \fuente}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\textwidth}\centering
+\includegraphics[width=\linewidth]{F02_boxplot_X_por_G.png}
+\caption{Diagramas de caja de X (puntos PISA) según género. \fuente}
+\end{minipage}
+\end{figure}
+
+\textbf{X según G.} Los varones superan a las mujeres en 13,84 puntos en la media (381,04 frente a 367,21; +3,8\,\%) y en 12,95 puntos en la mediana (374,46 frente a 361,51; +3,6\,\%), con desvíos de 74,25 y 68,07 puntos (CV de 19,5\,\% y 18,5\,\%). Las dos distribuciones son algo asimétricas y tienen atípicos en la cola superior, por lo que la diferencia de \textbf{medianas} es la más representativa del estudiante típico (Figura~2). La brecha equivale a unos 0,7 años de escolaridad en la escala PISA. La brecha territorial es mayor: la mediana pasa de 344,05 puntos en zonas rurales o pueblos a 399,98 en grandes ciudades (+55,93 puntos).
+
+\begin{table}[htbp]
+\centering
+\caption{Estudiantes según tamaño de localidad (\texttt{o\_3}) y género: $n$ (\% por columna). \fuente}
+\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Tamaño de localidad (\texttt{o\_3}) & Mujer & Varón & Total\\
+\midrule
+Rural o pueblo ($<$15 mil hab.) & 14\,624 (27,1\,\%) & 14\,506 (28,0\,\%) & 29\,130 (27,6\,\%)\\
+Ciudad (15 mil a 1 millón) & 30\,493 (56,6\,\%) & 28\,681 (55,4\,\%) & 59\,174 (56,0\,\%)\\
+Gran ciudad ($>$1 millón) & 8\,776 (16,3\,\%) & 8\,571 (16,6\,\%) & 17\,347 (16,4\,\%)\\
+\midrule
+\textbf{Total} & \textbf{53\,893 (100\,\%)} & \textbf{51\,758 (100\,\%)} & \textbf{105\,651 (100\,\%)}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{o\_3 × G.} La composición por tamaño de localidad es prácticamente igual en ambos géneros (diferencias de 1,2 puntos porcentuales como máximo): es esperable, porque mujeres y varones asisten a las mismas escuelas. Más de la mitad del alumnado (56,0\,\%) asiste a escuelas de ciudades intermedias.
+
+% ---------------------------------------------------------------- 4
+\section{Parte 3: probabilidad elemental, condicional e independencia}
+El experimento es elegir al azar un estudiante de \texttt{df\_pob}; $\Omega$ son sus 105\,651 filas y las probabilidades se calculan con la regla de Laplace. Con A = \{el estudiante es mujer\} y B = \{alcanza el Nivel 2\}, las operaciones con conjuntos dan $P(B) = 0{,}2492$, $P(A) = 0{,}5101$, $P(A \cup B) = 0{,}6507$, $P(B^c) = 0{,}7508$ y se verificaron la regla de la suma y las leyes de De Morgan.
+
+\begin{table}[htbp]
+\centering
+\caption{Género (G) × alcanza el Nivel 2 (B): frecuencias absolutas (estudiantes) y probabilidades conjuntas. \fuente}
+\small
+\begin{tabular}{@{}l rrr rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Frecuencias absolutas} & \multicolumn{3}{c}{Probabilidades conjuntas}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Género (G) & $B$ & $B^c$ & Total & $B$ & $B^c$ & Total\\
+\midrule
+Mujer (A) & 11\,473 & 42\,420 & 53\,893 & 0,1086 & 0,4015 & 0,5101\\
+Varón ($A^c$) & 14\,852 & 36\,906 & 51\,758 & 0,1406 & 0,3493 & 0,4899\\
+\midrule
+\textbf{Total} & \textbf{26\,325} & \textbf{79\,326} & \textbf{105\,651} & \textbf{0,2492} & \textbf{0,7508} & \textbf{1,0000}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las condicionales por fila dan $P(B \mid A) = 0{,}1086/0{,}5101 = 0{,}2129$ y $P(B \mid A^c) = 0{,}2870$; la condicional por columna, $P(A \mid B) = 0{,}4358$. Son probabilidades distintas: $P(B \mid A)$ es la probabilidad de que una mujer alcance el Nivel 2, mientras que $P(A \mid B)$ es la proporción de mujeres entre quienes lo alcanzan. Como $P(B \mid A) = 0{,}2129 \neq P(B) = 0{,}2492$ y $P(A \cap B) = 0{,}1086 \neq P(A)\,P(B) = 0{,}1271$, \textbf{A y B son dependientes}: la tasa de éxito de los varones supera en 7,41 puntos porcentuales a la de las mujeres. Dependencia no es exclusión mutua: ``ser mujer'' y ``ser varón'' son mutuamente excluyentes (y por eso dependientes), mientras que A y B no lo son, porque hay mujeres que alcanzan el Nivel 2. Al elegir estudiantes sin reposición, $P(\text{al menos uno con } B) = 1 - \binom{N-K}{n}/\binom{N}{n}$ vale 0,4363 para $n = 2$ y 0,7614 para $n = 5$: crece con $n$ porque el evento contrario exige que \emph{todos} fallen.
+
+\begin{table}[htbp]
+\centering
+\caption{Probabilidades exactas (población) y simuladas (10\,000 extracciones con \texttt{rng.choice}, semilla 31237). \fuente}
+\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Probabilidad & Exacta & Simulada & Diferencia\\
+\midrule
+$P(B)$ & 0,2492 & 0,2523 & $+0{,}0031$\\
+$P(B \mid A)$ & 0,2129 & 0,2141 & $+0{,}0012$\\
+$P(B \mid A^c)$ & 0,2870 & 0,2918 & $+0{,}0048$\\
+$P(A \cap B)$ & 0,1086 & 0,1087 & $+0{,}0001$\\
+$P(A \mid B)$ & 0,4358 & 0,4308 & $-0{,}0050$\\
+$P(\text{al menos 1 con } B \text{ en } n = 2\text{, sin reposición})$ & 0,4363 & 0,4337 & $-0{,}0026$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La simulación (Tabla~5) reproduce todas las probabilidades con diferencias menores a 0,005. La Figura~3 muestra la \textbf{ley de los grandes números}: con pocas extracciones la frecuencia relativa de B oscila mucho y luego se estabiliza alrededor de $P(B)$, con un error típico que se reduce como $1/\sqrt{n}$. \textbf{Conclusión:} saber el género de un estudiante sí cambia la probabilidad de B: la dependencia es apreciable (7,41 puntos porcentuales entre varones y mujeres), aunque el género por sí solo está lejos de determinar el resultado.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{F03_convergencia_LGN.png}
+\caption{Frecuencia relativa acumulada de B (proporción de estudiantes) en 10\,000 extracciones con reposición. \fuente}
+\end{figure}
+
+% ---------------------------------------------------------------- 5
+\section{Parte 4: probabilidad total y teorema de Bayes}
+Las tres categorías de \texttt{o\_3} ($E_1$: rural o pueblo, $E_2$: ciudad, $E_3$: gran ciudad) son mutuamente excluyentes y colectivamente exhaustivas (verificado con código), y las seis hojas del árbol de la Figura~4 suman 1. La regla de la probabilidad total reconstruye el parámetro regional: $P(B) = \sum_{i} P(E_i)\,P(B \mid E_i) = 0{,}0380 + 0{,}1447 + 0{,}0664 = 0{,}2492$, igual a la $P(B)$ de la Parte 3. La función propia \texttt{bayes(priori, verosimilitud)} da las probabilidades a posteriori de la Tabla~6, que coinciden con \texttt{pd.crosstab(..., normalize='columns')}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{F04_arbol_bayes.png}
+\caption{Diagrama de árbol de la partición por \texttt{o\_3} y del evento B, con la probabilidad de cada rama y camino. \fuente}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Teorema de Bayes con la partición por tamaño de localidad (\texttt{o\_3}). \fuente}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Categoría ($E_i$) & $P(E_i)$ & $P(B \mid E_i)$ & $P(E_i)\,P(B \mid E_i)$ & $P(E_i \mid B)$\\
+\midrule
+$E_1$: Rural o pueblo ($<$15 mil hab.) & 0,2757 & 0,1379 & 0,0380 & 0,1526\\
+$E_2$: Ciudad (15 mil a 1 millón) & 0,5601 & 0,2584 & 0,1447 & 0,5808\\
+$E_3$: Gran ciudad ($>$1 millón) & 0,1642 & 0,4046 & 0,0664 & 0,2666\\
+\midrule
+\textbf{Total} & \textbf{1,0000} & — & \textbf{0,2492} & \textbf{1,0000}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Interpretación.} La gran ciudad tiene la proporción de B más alta ($P(B \mid E_3) = 40{,}46$\,\%, casi el triple que el 13,79\,\% rural), pero la categoría que \emph{aporta más casos} de B es la ciudad intermedia: si un estudiante alcanzó el Nivel 2, lo más probable es que su escuela esté en una ciudad ($P(E_2 \mid B) = 58{,}08$\,\%). La diferencia la explica la probabilidad a priori: las ciudades reúnen al 56,01\,\% del alumnado y las grandes ciudades solo al 16,42\,\%.
+
+\textbf{¿Cuánto ayuda conocer varios rasgos?} Sin información, la probabilidad a priori es $P(B) = 0{,}2492$. Con J = la combinación de localidad, género y grado (perfiles con al menos 30 estudiantes; $P(B \mid J) = P(J \mid B)\,P(B)/P(J)$), la probabilidad va de 50,80\,\% (varón de 10.º grado en gran ciudad, 5\,736 estudiantes) a 1,30\,\% (mujer de 8.º grado o menos en zona rural o pueblo, 1\,153 estudiantes; 2,04\,\% para los varones en esa condición). Los rasgos actualizan mucho la probabilidad, pero ninguno la lleva a 0 o a 1: sirven para identificar grupos de riesgo, no para predecir con certeza el resultado de un estudiante.
+
+% ---------------------------------------------------------------- 6
+\section{Parte 5: variables aleatorias discretas y modelos de probabilidad}
+
+\subsection{Variable aleatoria empírica: estudiantes con Nivel 2 por escuela}
+Sea $Y$ = cantidad de estudiantes que alcanzan el Nivel 2 en una escuela (U) elegida al azar, en estudiantes por escuela. Con \texttt{groupby} sobre las 3\,892 escuelas se obtuvo su función de masa empírica, que cumple $p(y) \geq 0$ y $\sum p(y) = 1$ (Figura~5). A partir de la tabla, $E(Y) = \sum y\,p(y) = 6{,}76$ estudiantes y $\mathrm{Var}(Y) = E(Y^2) - E(Y)^2 = 71{,}63$, iguales a la media y la varianza (\texttt{ddof=0}) de los datos. Además, $P(Y = 0) = 0{,}2626$, $P(Y \geq 1) = 1 - F(0) = 0{,}7374$, $P(Y \leq 1) = F(1) = 0{,}3790$ y $P(Y > 1) = 0{,}6210$: en una de cada cuatro escuelas ningún estudiante evaluado alcanza el nivel mínimo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{F05_pmf_cdf_Y.png}
+\caption{Función de masa $p(y)$ (bastones) y función de distribución acumulada $F(y)$ (escalonada) de $Y$ = estudiantes con Nivel 2 por escuela, con $E(Y) = 6{,}76$ y $\mathrm{Var}(Y) = 71{,}63$. \fuente}
+\end{figure}
+
+\subsection{Binomial e hipergeométrica}
+Se eligen 10 estudiantes \textbf{con reposición} y $Z$ = cantidad con B. Cada extracción es un ensayo de Bernoulli (alcanza o no), la reposición hace que los ensayos sean independientes y que $p = 0{,}2492$ sea constante, y $n = 10$ es fijo: $Z \sim \mathrm{Bin}(10;\,0{,}2492)$. La función propia \texttt{pmf\_binomial} coincide con \texttt{scipy.stats.binom}: $P(Z = 0) = 0{,}0569$, $P(Z = 1) = 0{,}1890$, $P(Z \leq 2) = 0{,}5281$ y $P(Z \geq 1) = 0{,}9431$, con $E(Z) = np = 2{,}49$ estudiantes y $\mathrm{Var}(Z) = np(1-p) = 1{,}87$. Como $p < 0{,}5$, la PMF es asimétrica a la derecha. \textbf{Sin reposición}, $Z$ es hipergeométrica ($N = 105\,651$, $K = 26\,325$, $n = 10$): como $n/N = 0{,}0095$\,\% $<$ 5\,\%, las probabilidades coinciden con las binomiales hasta el cuarto decimal (Tabla~7). Para una \textbf{población chica} no hay categorías de O o G con entre 50 y 300 casos, así que se tomó una submuestra aleatoria de 100 estudiantes (con \texttt{rng}) con $K = 19$ y una muestra de $n = 20$ ($n/N = 20$\,\%). Ahí el factor de corrección $(N-n)/(N-1) = 0{,}8081$ reduce la varianza hipergeométrica a 2,49 frente a 3,08 de la binomial, y concentra la probabilidad en $k = 3$ y $k = 4$. \textbf{La binomial deja de servir cuando la muestra es más del 5\,\% de la población}, porque cada extracción sin reposición cambia la proporción de éxitos que queda.
+
+\begin{table}[htbp]
+\centering
+\caption{$P(Z = k)$, con $Z$ = estudiantes con B en la muestra: binomial (con reposición) vs. hipergeométrica (sin reposición). \fuente}
+\small
+\begin{tabular}{@{}c *{4}{>{\raggedleft\arraybackslash}p{3.1cm}}@{}}
+\toprule
+ & \multicolumn{2}{c}{Población completa ($N = 105\,651$, $n = 10$)} & \multicolumn{2}{c}{Población chica ($N = 100$, $K = 19$, $n = 20$)}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+$k$ & Binomial & Hipergeométrica & Binomial & Hipergeométrica\\
+\midrule
+0 & 0,0569 & 0,0569 & 0,0148 & 0,0088\\
+1 & 0,1890 & 0,1890 & 0,0693 & 0,0537\\
+2 & 0,2822 & 0,2822 & 0,1545 & 0,1457\\
+3 & 0,2497 & 0,2497 & 0,2175 & 0,2322\\
+4 & 0,1450 & 0,1450 & 0,2168 & 0,2429\\
+5 & 0,0578 & 0,0577 & 0,1627 & 0,1767\\
+6 & 0,0160 & 0,0160 & 0,0954 & 0,0923\\
+7 & 0,0030 & 0,0030 & 0,0448 & 0,0353\\
+8 & 0,0004 & 0,0004 & 0,0171 & 0,0100\\
+9 & 0,0000 & 0,0000 & 0,0053 & 0,0021\\
+10 & 0,0000 & 0,0000 & 0,0014 & 0,0003\\
+11 a 20 & — & — & 0,0004 & 0,0000\\
+\midrule
+Varianza & 1,8708 & 1,8707 & 3,0780 & 2,4873\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Poisson}
+Se ajustó $Y \sim \mathrm{Poisson}(\lambda = 6{,}76)$. Como $\lambda$ es grande, la tabla observado vs. esperado llega hasta $y \geq 12$: con el corte literal de la consigna (0, 1, 2, 3 o más) se observan 1\,022, 453, 261 y 2\,156 escuelas frente a 4,49, 30,40, 102,81 y 3\,754,30 esperadas, lo que concentra casi todo en la última fila y oculta la forma de la distribución. La varianza empírica es 10,59 veces la media (71,63 frente a 6,76): hay \textbf{fuerte sobredispersión}. Poisson predice 4,49 escuelas sin estudiantes en el Nivel 2 y se observan 1\,022 (26,3\,\%), y en la cola derecha se observan 839 escuelas con 12 o más frente a 168,88 esperadas (Tabla~8 y Figura~6). Fallan los supuestos de \textbf{tasa constante e independencia}: las escuelas difieren en cantidad de evaluados, nivel socioeconómico y calidad educativa, y los estudiantes de una misma escuela comparten contexto, por lo que los éxitos aparecen agrupados. \textbf{Aproximación a la binomial} ($n = 100$, con reposición): $n \geq 100$ se cumple, pero $p = 0{,}2492 > 0{,}05$ no; al comparar $P(Z \leq k)$ para $k = 20, 25$ y 30, el error máximo es 0,0366, así que la aproximación no es confiable. Para un evento raro de la misma base (Nivel 4, $p = 0{,}0159$) el error máximo baja a 0,0026: Poisson sirve cuando el éxito es poco frecuente.
+
+\begin{table}[!htb]
+\centering
+\caption{Escuelas según $Y$ (estudiantes con Nivel 2 por escuela): observado vs. esperado bajo Poisson($\lambda = 6{,}76$). \fuente}
+\small\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+$y$ & Escuelas observadas & $P(Y = y)$ Poisson & Escuelas esperadas & Observadas $-$ esperadas\\
+\midrule
+0 & 1\,022 & 0,0012 & 4,49 & $+1\,017{,}51$\\
+1 & 453 & 0,0078 & 30,40 & $+422{,}60$\\
+2 & 261 & 0,0264 & 102,81 & $+158{,}19$\\
+3 & 239 & 0,0596 & 231,79 & $+7{,}21$\\
+4 & 217 & 0,1007 & 391,95 & $-174{,}95$\\
+5 & 167 & 0,1362 & 530,22 & $-363{,}22$\\
+6 & 132 & 0,1536 & 597,72 & $-465{,}72$\\
+7 & 124 & 0,1484 & 577,56 & $-453{,}56$\\
+8 & 130 & 0,1255 & 488,32 & $-358{,}32$\\
+9 & 116 & 0,0943 & 366,99 & $-250{,}99$\\
+10 & 103 & 0,0638 & 248,23 & $-145{,}23$\\
+11 & 89 & 0,0392 & 152,64 & $-63{,}64$\\
+$\geq 12$ & 839 & 0,0434 & 168,88 & $+670{,}12$\\
+\midrule
+\textbf{Total} & \textbf{3\,892} & \textbf{1,0000} & \textbf{3\,892,00} & 0,00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{F06_poisson_empirica.png}
+\caption{PMF empírica de $Y$ (proporción de escuelas) vs. Poisson($\lambda = 6{,}76$). \fuente}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{F07_simulacion_modelos.png}
+\caption{Frecuencias relativas de $Z$ en 10\,000 muestras simuladas de $n = 10$ (con y sin reposición) vs. PMF binomial e hipergeométrica. \fuente}
+\end{minipage}
+\end{figure}
+
+\subsection{Verificación por simulación y elección del modelo}
+Con \texttt{rng.choice} se extrajeron 10\,000 muestras de $n = 10$ estudiantes con reposición y otras 10\,000 sin reposición. Las frecuencias simuladas reproducen las PMF teóricas (Figura~7). Con reposición, la media simulada es 2,4936 y la varianza 1,9060 (teóricas: 2,4917 y 1,8708); sin reposición, 2,4947 y 1,8418 (teóricas: 2,4917 y 1,8707). Las diferencias se explican por la variabilidad de muestreo (error típico del orden de 0,005 para una frecuencia).
+
+\textbf{Árbol de decisión.} (1) Al menos un éxito entre 2 o 5 estudiantes sin reposición (Parte 3): hipergeométrica. (2) $Y$ por escuela: distribución empírica; Poisson fue candidato, pero falla la equidispersión. (3) $Z$ con reposición: binomial, porque hay $n$ fijo y ensayos de Bernoulli independientes con $p$ constante. (4) $Z$ sin reposición en la población completa: hipergeométrica, bien aproximada por la binomial ($n/N <$ 5\,\%). (5) $Z$ sin reposición en la población chica: hipergeométrica ($n/N = 20$\,\%). (6) $n = 100$: binomial; Poisson solo para eventos raros como el Nivel 4.
+
+% ---------------------------------------------------------------- 7
+\section{Conclusiones y limitaciones}
+\textbf{Cálculo.} Solo 25 de cada 100 estudiantes latinoamericanos de 15 años alcanzan el nivel mínimo en Matemáticas ($P(B) = 0{,}2492$; puntaje medio de 374,0 puntos con desvío de 71,5). La probabilidad depende del género (28,7\,\% en varones frente a 21,3\,\% en mujeres) y sobre todo del tamaño de la localidad (13,8\,\% en zonas rurales o pueblos y 40,5\,\% en grandes ciudades, 26,7 puntos porcentuales de diferencia). Combinando localidad, género y grado, va de 1,3\,\% a 50,8\,\%. \textbf{Verificación.} Las funciones propias coincidieron con \texttt{pandas} y \texttt{scipy}, la probabilidad total reprodujo $P(B)$, y las simulaciones con semilla 31237 reprodujeron las probabilidades y los momentos teóricos. \textbf{Interpretación.} La binomial (y la hipergeométrica, en poblaciones chicas) describen bien los conteos en muestras de estudiantes. Poisson, en cambio, no describe el conteo por escuela: en el 26,3\,\% de las escuelas nadie alcanza el Nivel 2, lo que muestra que el rendimiento se agrupa por escuela. Por el peso de la probabilidad a priori, la mayoría de quienes alcanzan el Nivel 2 estudia en ciudades intermedias.
+
+\textbf{Limitaciones.} (1) El Salvador (7\,073 estudiantes) quedó excluido por no informar la localidad de sus escuelas, y en total se retuvo el 87,9\,\% de los registros (con las retenciones más bajas en Argentina, 84,7\,\%, y República Dominicana, 85,8\,\%). (2) No se usaron los pesos muestrales de PISA (\texttt{W\_FSTUWT}): los países con más evaluados, como Brasil (26,7\,\% de \texttt{df\_pob}), pesan más, y las cifras pueden diferir de las oficiales de la OCDE. (3) Es un corte transversal único (2025). (4) Las brechas son asociaciones, no relaciones causales: pueden estar mediadas por el nivel socioeconómico (\texttt{ESCS}) o los recursos de cada escuela. (5) X es el promedio simple de los 10 valores plausibles.
+
+% ---------------------------------------------------------------- Referencias
+\section*{Fuentes y bibliografía}
+\addcontentsline{toc}{section}{Fuentes y bibliografía}
+{\small
+\begin{itemize}[leftmargin=12pt,itemsep=1pt]
+\item OCDE (2026). \emph{PISA 2025 Database: Student Questionnaire y School Questionnaire} [microdatos, archivos SPSS]. Organización para la Cooperación y el Desarrollo Económicos. \url{https://www.oecd.org/en/about/programmes/pisa/pisa-data.html}; archivos descargados de \url{https://webfs.oecd.org/pisa2022/index.html} el 11/11/2026. Datos públicos, de uso académico citando la fuente (términos y condiciones de la OCDE).
+\item Bayas, M., Rovira, R., Haz, L. y Gutiérrez, M. (2022). \emph{Introducción a la teoría de probabilidades con Python}. Editorial CILADI. Capítulos 1 a 3.
+\item The pandas development team (2024). \emph{pandas 2.2 documentation} (\texttt{read\_spss}, \texttt{cut}, \texttt{crosstab}, \texttt{groupby}, \texttt{Series.std}). \url{https://pandas.pydata.org/pandas-docs/version/2.2/}
+\item The SciPy community (2025). \emph{SciPy 1.16 documentation: \texttt{scipy.stats}} (\texttt{binom}, \texttt{hypergeom}, \texttt{poisson}, \texttt{skew}). \url{https://docs.scipy.org/doc/scipy/reference/stats.html}
+\item NumPy developers (2025). \emph{NumPy documentation: random Generator} (\texttt{default\_rng}, \texttt{Generator.choice}). \url{https://numpy.org/doc/stable/reference/random/generator.html}
+\end{itemize}}
+
+% ---------------------------------------------------------------- Anexo
+\appendix
+\section{Anexo: ficha de la base}
+\small
+\begin{description}[leftmargin=0pt,itemsep=2pt]
+\item[Nombre.] PISA 2025 Database: microdatos del cuestionario de estudiantes (\emph{Student Questionnaire}) y del cuestionario de escuelas (\emph{School Questionnaire}), archivos SPSS \texttt{.sav}, unidos por \texttt{CNTSCHID}.
+\item[Fuente.] OCDE, Programme for International Student Assessment (PISA): \url{https://www.oecd.org/en/about/programmes/pisa/pisa-data.html}. Archivos descargados de \url{https://webfs.oecd.org/pisa2022/index.html}; el notebook los descarga desde una copia en el Google Drive del grupo, compartida con enlace público.
+\item[Licencia.] Datos públicos de la OCDE, de uso libre con fines académicos citando la fuente (términos y condiciones de la OCDE). No contienen datos personales identificables.
+\item[Fecha de descarga.] 11 de noviembre de 2026.
+\item[Unidad de análisis.] Estudiante de 15 años evaluado en PISA 2025 (una fila = un estudiante). Período: un solo corte (ciclo 2025).
+\item[Filas y columnas.] Archivo original de estudiantes: 755\,721 filas × 885 columnas. América Latina antes de limpiar: 120\,162 estudiantes en 4\,160 escuelas de 13 países (Argentina, Brasil, Chile, Colombia, Costa Rica, Ecuador, El Salvador, Guatemala, México, Paraguay, Perú, República Dominicana y Uruguay). Población final \texttt{df\_pob}: 105\,651 filas × 14 columnas, en 3\,892 escuelas de 12 países (sin El Salvador).
+\item[Roles.] \textbf{X}: \texttt{MAT}, puntaje en Matemáticas (promedio de \texttt{PV1MATH}–\texttt{PV10MATH}), cuantitativa continua. \textbf{W}: \texttt{GRADO} (\texttt{ST001D01T}), grado que cursa, cuantitativa discreta. \textbf{G}: \texttt{GENERO} (\texttt{MALE}), Mujer / Varón, nominal. \textbf{O}: \texttt{LOCALIDAD} (\texttt{SC001Q01TA}), tamaño de la localidad de la escuela, ordinal de 6 categorías resumida en \texttt{o\_3}. \textbf{B}: \texttt{NIVEL2\_MAT}, alcanza el Nivel 2 ($X \geq 420{,}07$), evento binario con $p = 0{,}2492$. \textbf{U}: \texttt{CNTSCHID}, escuela.
+\item[Pregunta de interés sobre B.] ¿Qué probabilidad tiene un estudiante latinoamericano de 15 años de alcanzar el nivel mínimo de competencia en Matemáticas, cómo cambia según su género, el tamaño de la localidad de su escuela y el año que cursa, y qué modelo describe la cantidad de estudiantes que lo alcanzan en cada escuela?
+\item[Reproducibilidad.] Python (\texttt{pandas}, \texttt{numpy}, \texttt{scipy}, \texttt{matplotlib}, \texttt{pyreadstat}). Toda extracción aleatoria usa \texttt{np.random.default\_rng} con semilla 31237. El notebook, las funciones propias y los datos limpios están en el proyecto del grupo (el notebook también se entrega exportado a PDF, \texttt{tfi\_legajo\_31237.pdf}); notebook en Colab: \url{https://colab.research.google.com/drive/1lkw1zRSYq3kxe0aOAyiTZ3bzb_TOdOqD}.
+\end{description}
+
+\end{document}

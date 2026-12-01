@@ -1,0 +1,17 @@
+\begin{table}
+\caption{Tabla 1. Calidad de datos de las variables de los seis roles (América Latina, antes de limpiar). Fuente: Elaboración propia en base a OCDE, PISA 2025 (microdatos de estudiantes y escuelas).}
+\label{tab:T1_calidad_datos}
+\begin{tabular}{lllrrrl}
+\toprule
+ & Variable & dtype pandas & Vacíos (n) & Vacíos (\%) & Valores distintos & Códigos especiales encontrados \\
+Rol &  &  &  &  &  &  \\
+\midrule
+X & MAT & float64 & 0 & 0.00 & 120076 & ninguno \\
+W & GRADO\_COD & float64 & 0 & 0.00 & 8 & 96 «system missing» (n=253) \\
+G & GENERO\_COD & float64 & 0 & 0.00 & 2 & ninguno \\
+O & LOC\_COD & float64 & 7073 & 5.89 & 9 & 96 «system missing» (n=177), 97 «not administered/not applicable» (n=5003), 99 «no response» (n=2022) \\
+B & NIVEL2\_MAT (MAT ≥ 420,07) & boolean & 0 & 0.00 & 2 & no aplica (se construye desde X con el umbral del Nivel 2) \\
+U & CNTSCHID & object & 0 & 0.00 & 4160 & no aplica (identificador) \\
+\bottomrule
+\end{tabular}
+\end{table}
