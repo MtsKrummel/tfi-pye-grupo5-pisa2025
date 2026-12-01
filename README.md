@@ -1,7 +1,11 @@
 # TFI — Probabilidad y Estadística con datos reales (Grupo 5)
 
-UTN FR Resistencia · Tecnicatura Universitaria en Programación · Rama: **educación**
-**Integrantes (Grupo 5):** Matias Krummel (31237), Ignacio Arturo Grossetti (30363), Elias López (31297), Matias Insaurralde (31902).
+UTN FR Resistencia - Tecnicatura Universitaria en Programación
+**Integrantes (Grupo 5):** 
+Matias Krummel (31237)
+Ignacio Arturo Grossetti (30363)
+Elias López (31297)
+Matias Insaurralde (31902).
 
 ## Ficha de la base
 
